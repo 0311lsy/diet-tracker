@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14b8a6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>减脂饮食记录</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --line:#334155;
+    --text:#e2e8f0; --muted:#94a3b8; --brand:#14b8a6; --brand-d:#0d9488;
+    --carb:#38bdf8; --protein:#f59e0b; --fat:#f472b6; --danger:#ef4444;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-tap-highlight-color:transparent;padding-bottom:76px;
+  }
+  .num{font-variant-numeric:tabular-nums}
+  header{
+    position:sticky;top:0;z-index:10;background:rgba(15,23,42,.92);backdrop-filter:blur(8px);
+    padding:14px 16px 10px;border-bottom:1px solid var(--line);
+  }
+  header h1{font-size:18px;font-weight:700}
+  header .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  main{max-width:640px;margin:0 auto;padding:14px 14px 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+  .card h2{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:10px}
+  .row{display:flex;gap:10px;align-items:center}
+  .row.wrap{flex-wrap:wrap}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  input,select,textarea{
+    width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);padding:10px 12px;font-size:15px;outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+  textarea{min-height:120px;resize:vertical;line-height:1.6}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  button{
+    border:none;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;
+    background:var(--brand);color:#06251f;cursor:pointer;
+  }
+  button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+  button.danger{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+  button.block{width:100%}
+  button:active{transform:scale(.98)}
+  .btns{display:flex;gap:10px;margin-top:10px}
+  /* 进度条 */
+  .macro{margin-bottom:12px}
+  .macro .top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+  .macro .top .name{font-weight:600}
+  .macro .bar{height:10px;background:var(--card2);border-radius:99px;overflow:hidden}
+  .macro .fill{height:100%;border-radius:99px;transition:width .3s}
+  .totals{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .totals .chip{background:var(--card2);border-radius:12px;padding:10px 12px;flex:1;min-width:90px}
+  .totals .chip .v{font-size:18px;font-weight:700}
+  .totals .chip .k{font-size:11px;color:var(--muted)}
+  /* 餐次明细 */
+  .meal-group{margin-bottom:12px}
+  .meal-group>.meal-title{font-size:13px;color:var(--brand);font-weight:700;margin:8px 0 6px}
+  .item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--line)}
+  .item .info{flex:1}
+  .item .name{font-size:14px}
+  .item .meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .item .est{color:var(--protein)}
+  .item .del{background:none;border:none;color:var(--muted);font-size:18px;padding:4px 6px}
+  .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:13px}
+  /* 历史 */
+  .day-row{padding:10px 0;border-top:1px solid var(--line)}
+  .day-row:first-child{border-top:none}
+  .day-head{display:flex;justify-content:space-between;align-items:center}
+  .day-head .d{font-weight:600;font-size:14px}
+  .day-head .s{font-size:12px;color:var(--muted)}
+  .day-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  /* 底部导航 */
+  nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1220;border-top:1px solid var(--line);
+    max-width:640px;margin:0 auto;display:flex;
+  }
+  nav a{
+    flex:1;text-align:center;color:var(--muted);text-decoration:none;padding:8px 0 10px;font-size:11px;
+  }
+  nav a .ic{font-size:20px;display:block}
+  nav a.active{color:var(--brand)}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .setting-row:first-child{border-top:none}
+  .setting-row .label{font-size:14px}
+  .setting-row .desc{font-size:12px;color:var(--muted)}
+  canvas{width:100%;height:auto;display:block}
+  .toast{
+    position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e293b;border:1px solid var(--line);
+    padding:10px 16px;border-radius:12px;font-size:13px;z-index:50;opacity:0;transition:opacity .2s;max-width:86%;
+  }
+  .toast.show{opacity:1}
+  .hint{background:rgba(20,184,166,.08);border:1px solid rgba(20,184,166,.25);border-radius:12px;padding:10px 12px;font-size:12px;color:#99f6e4;margin-bottom:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">减脂饮食记录</h1>
+  <div class="sub" id="subtitle"></div>
+</header>
+<main id="app"></main>
+
+<nav>
+  <a href="#/today" data-r="today"><span class="ic">🍚</span>今日</a>
+  <a href="#/history" data-r="history"><span class="ic">📅</span>历史</a>
+  <a href="#/weight" data-r="weight"><span class="ic">⚖️</span>体重</a>
+  <a href="#/settings" data-r="settings"><span class="ic">⚙️</span>设置</a>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+ * 数据层
+ * ============================================================ */
+const STORE_KEY = "diet-tracker-v1";
+const MEALS = ["早餐","午餐","晚餐","加餐"];
+
+// 内置食物库（每 100 g，可食部/熟重）
+const FOODS = [
+  {name:"白米饭（熟）", kcal:116,  carb:25.9, protein:2.6, fat:0.3},
+  {name:"鸡胸肉（水煮）", kcal:133, carb:0,    protein:31.0,fat:1.2},
+  {name:"煮鸡蛋",       kcal:144,  carb:2.8,  protein:13.3,fat:8.8},
+  {name:"鸡蛋白",       kcal:48,   carb:1.1,  protein:11.6,fat:0.1},
+  {name:"瘦牛肉（里脊）", kcal:175, carb:0,    protein:30.0,fat:5.0},
+  {name:"虾仁（熟）",   kcal:99,   carb:0.2,  protein:24.0,fat:0.3},
+  {name:"三文鱼（熟）", kcal:208,  carb:0,    protein:22.0,fat:13.0},
+  {name:"北豆腐",       kcal:116,  carb:3.4,  protein:12.2,fat:7.2},
+  {name:"西兰花（焯）", kcal:35,   carb:4.3,  protein:2.4, fat:0.4},
+  {name:"燕麦片（干）", kcal:377,  carb:66.9, protein:15.0,fat:6.7},
+  {name:"纯牛奶",       kcal:54,   carb:5.0,  protein:3.0, fat:3.2},
+  {name:"香蕉",         kcal:93,   carb:22.0, protein:1.4, fat:0.2},
+  {name:"红薯（蒸）",   kcal:86,   carb:20.1, protein:1.6, fat:0.1},
+  {name:"全麦面包",     kcal:247,  carb:41.0, protein:13.0,fat:3.4},
+  {name:"猪里脊（熟）", kcal:155,  carb:0,    protein:29.0,fat:4.0},
+  {name:"清蒸鲈鱼",     kcal:105,  carb:0,    protein:18.6,fat:3.4},
+  {name:"煮毛豆",       kcal:123,  carb:10.5, protein:11.0,fat:5.0},
+  {name:"黄瓜",         kcal:16,   carb:2.9,  protein:0.8, fat:0.2},
+  {name:"苹果",         kcal:52,   carb:13.8, protein:0.3, fat:0.2},
+  {name:"无糖酸奶",     kcal:72,   carb:9.3,  protein:2.9, fat:2.7},
+  {name:"花生（生）",   kcal:567,  carb:16.1, protein:24.8,fat:44.3},
+  {name:"白粥",         kcal:46,   carb:9.9,  protein:1.1, fat:0.2},
+];
+
+let state = {
+  profile: { weight: 86.2, coeff: { carb:2.5, protein:1.75, fat:0.6 } },
+  meals: [],          // {id,date,meal,name,grams,carb,protein,fat,kcal,estimated}
+  weights: [],        // {date,weight}
+  customFoods: [],    // {name,kcal,carb,protein,fat} 每100g
+};
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ state = Object.assign(state, JSON.parse(raw)); }
+  }catch(e){ console.warn(e); }
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+/* ---------- 工具 ---------- */
+const $ = s => document.querySelector(s);
+const todayStr = () => { const d=new Date(); return fmt(d); };
+const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const num = s => { const m=String(s??"").match(/-?[\d.]+/); return m?parseFloat(m[0]):0; };
+const round1 = n => Math.round(n*10)/10;
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),1800);
+}
+
+function targets(){
+  const w=state.profile.weight, c=state.profile.coeff;
+  return {
+    carb: round1(w*c.carb),
+    protein: round1(w*c.protein),
+    fat: round1(w*c.fat),
+  };
+}
+function summarize(list){
+  const s={carb:0,protein:0,fat:0,kcal:0};
+  list.forEach(m=>{ s.carb+=+m.carb||0; s.protein+=+m.protein||0; s.fat+=+m.fat||0; s.kcal+=+m.kcal||0; });
+  for(const k in s) s[k]=round1(s[k]);
+  return s;
+}
+function mealsOf(date){ return state.meals.filter(m=>m.date===date).sort((a,b)=>MEALS.indexOf(a.meal)-MEALS.indexOf(b.meal)); }
+
+/* ============================================================
+ * 粘贴解析（豆包输出格式）
+ * ============================================================ */
+function grab(parts, labels){
+  labels = Array.isArray(labels) ? labels : [labels];
+  for(const p of parts){ if(labels.some(l=>p.includes(l))) return num(p); }
+  return 0;
+}
+function parsePaste(text){
+  const lines = String(text).split(/\r?\n/);
+  let meal="加餐", date=todayStr();
+  const items=[];
+  for(let line of lines){
+    const t=line.trim(); if(!t) continue;
+    if(/餐次[:：]/.test(t)){ const v=t.split(/[:：]/)[1].trim(); if(MEALS.includes(v)) meal=v; continue; }
+    if(/日期[:：]/.test(t)){ const m=t.match(/\d{4}-\d{2}-\d{2}/); if(m) date=m[0]; continue; }
+    if(!t.includes("|")) continue;
+    const parts=t.split("|").map(s=>s.trim());
+    if(parts.length<5) continue;
+    const name=parts[0].replace(/^\d+[.、．]\s*/,"").trim();
+    const grams=num(parts[1]);
+    const carb=grab(parts,["碳水","碳"]);
+    const protein=grab(parts,"蛋白");
+    const fat=grab(parts,"脂肪");
+    const kcal=grab(parts,"热量");
+    const estP=parts.find(p=>p.includes("估算"));
+    const estimated=estP? /是/.test(estP):false;
+    if(!name) continue;
+    items.push({date, meal, name, grams, carb:round1(carb), protein:round1(protein), fat:round1(fat), kcal:round1(kcal), estimated});
+  }
+  return items;
+}
+
+/* ============================================================
+ * 视图渲染
+ * ============================================================ */
+function route(){
+  const r=(location.hash||"#/today").replace("#/","");
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active",a.dataset.r===r));
+  ({today:renderToday, history:renderHistory, weight:renderWeight, settings:renderSettings}[r]||renderToday)();
+}
+
+function progressBar(label, color, cur, tgt, unit="g"){
+  const pct = tgt>0? Math.min(cur/tgt,1)*100 : 0;
+  return `<div class="macro">
+    <div class="top"><span class="name" style="color:${color}">${label}</span>
+      <span class="num muted">${round1(cur)} / ${tgt} ${unit}</span></div>
+    <div class="bar"><div class="fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>`;
+}
+
+function renderToday(){
+  const date=todayStr();
+  const list=mealsOf(date);
+  const sum=summarize(list);
+  const tg=targets();
+  $("#subtitle").textContent=`${date}　目标：碳${tg.carb}g / 蛋白${tg.protein}g / 脂肪${tg.fat}g`;
+
+  // 餐次分组
+  let groups="";
+  MEALS.forEach(mp=>{
+    const g=list.filter(m=>m.meal===mp); if(!g.length) return;
+    groups+=`<div class="meal-group"><div class="meal-title">${mp}（${g.length}）</div>`+
+      g.map(itemHtml).join("")+`</div>`;
+  });
+
+  $("#app").innerHTML=`
+    <div class="card">
+      <h2>今日摄入</h2>
+      ${progressBar("碳水化合物","var(--carb)",sum.carb,tg.carb)}
+      ${progressBar("蛋白质","var(--protein)",sum.protein,tg.protein)}
+      ${progressBar("脂肪","var(--fat)",sum.fat,tg.fat)}
+      <div class="totals">
+        <div class="chip"><div class="v num">${sum.kcal}</div><div class="k">参考热量 kcal</div></div>
+        <div class="chip"><div class="v num">${list.length}</div><div class="k">记录条数</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>粘贴豆包一餐数据入账</h2>
+      <div class="hint">把发给豆包后得到的整段内容粘贴到下方（含「餐次：」和食物行），点「解析入账」。格式见设置页提示词。</div>
+      <textarea id="pasteBox" placeholder="餐次：午餐&#10;日期：2026-12-27&#10;1. 白米饭 | 熟重150g | 碳水36.8 | 蛋白3.9 | 脂肪0.5 | 热量174 | 估算：否"></textarea>
+      <div class="btns">
+        <button class="block" onclick="importPaste()">解析入账</button>
+        <button class="ghost" onclick="$('#pasteBox').value=''">清空</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>手动补录</h2>
+      ${manualFormHtml()}
+    </div>
+
+    <div class="card">
+      <h2>今日明细</h2>
+      ${groups||`<div class="empty">今天还没有记录</div>`}
+    </div>`;
+}
+
+function itemHtml(m){
+  return `<div class="item">
+    <div class="info">
+      <div class="name">${escapeHtml(m.name)} ${m.estimated?'<span class="est small">[估算]</span>':""}</div>
+      <div class="meta num">${m.grams}g · 碳${m.carb} · 蛋白${m.protein} · 脂肪${m.fat} · ${m.kcal}kcal</div>
+    </div>
+    <button class="del" title="删除" onclick="delMeal('${m.id}')">🗑</button>
+  </div>`;
+}
+
+function manualFormHtml(){
+  const date=todayStr();
+  const opts=FOODS.map(f=>`<option>${f.name}</option>`).join("")+
+    state.customFoods.map(f=>`<option>${f.name}</option>`).join("");
+  return `
+  <div class="grid2">
+    <div><label>日期</label><input type="date" id="f_date" value="${date}"></div>
+    <div><label>餐次</label><select id="f_meal">${MEALS.map(m=>`<option>${m}</option>`).join("")}</select></div>
+  </div>
+  <div style="margin-top:10px"><label>食物（选择后自动带营养，可改克数与数值）</label>
+    <select id="f_food" onchange="fillFood()">
+      <option value="">— 自定义 / 手填 —</option>${opts}
+    </select>
+  </div>
+  <div class="grid2" style="margin-top:10px">
+    <div><label>克数 g</label><input type="number" id="f_grams" inputmode="decimal" oninput="fillFood()"></div>
+    <div><label>热量 kcal</label><input type="number" id="f_kcal" inputmode="decimal"></div>
+  </div>
+  <div class="grid3" style="margin-top:10px">
+    <div><label>碳水 g</label><input type="number" id="f_carb" inputmode="decimal"></div>
+    <div><label>蛋白 g</label><input type="number" id="f_protein" inputmode="decimal"></div>
+    <div><label>脂肪 g</label><input type="number" id="f_fat" inputmode="decimal"></div>
+  </div>
+  <label style="margin-top:10px"><input type="checkbox" id="f_est" style="width:auto"> 该条为估算值</label>
+  <div class="btns"><button class="block" onclick="addManual()">保存单条</button></div>`;
+}
+
+/* ---------- 历史 ---------- */
+function renderHistory(){
+  $("#subtitle").textContent="按日期查看饮食汇总";
+  const byDate={};
+  state.meals.forEach(m=>{(byDate[m.date]=byDate[m.date]||[]).push(m);});
+  const dates=Object.keys(byDate).sort().reverse();
+  let html=dates.map(d=>{
+    const sum=summarize(byDate[d]);
+    const tg=targets();
+    return `<div class="day-row">
+      <div class="day-head"><span class="d">${d}</span><span class="s num">${sum.kcal} kcal · ${byDate[d].length}条</span></div>
+      <div class="day-sub num">碳 ${sum.carb}/${tg.carb} · 蛋白 ${sum.protein}/${tg.protein} · 脂肪 ${sum.fat}/${tg.fat}</div>
+      <div class="day-sub">${byDate[d].map(m=>`${m.meal}·${m.name}`).join("；")}</div>
+    </div>`;
+  }).join("");
+  $("#app").innerHTML=`<div class="card"><h2>历史记录</h2>${html||`<div class="empty">暂无历史记录</div>`}</div>`;
+}
+
+/* ---------- 体重 ---------- */
+function renderWeight(){
+  $("#subtitle").textContent="体重记录与趋势";
+  const w=[...state.weights].sort((a,b)=>a.date<b.date?-1:1);
+  let chart="";
+  if(w.length){
+    const pad=24, W=600, H=220;
+    const ws=w.map(x=>x.weight);
+    const min=Math.min(...ws)-0.5, max=Math.max(...ws)+0.5;
+    const x=i=>pad+(W-pad*2)*(w.length===1?0.5:i/(w.length-1));
+    const y=v=>H-pad-(H-pad*2)*((v-min)/(max-min||1));
+    const pts=w.map((p,i)=>`${x(i)},${y(p.weight)}`).join(" ");
+    const labels=w.map((p,i)=>`<text x="${x(i)}" y="${H-6}" font-size="11" fill="#94a3b8" text-anchor="middle">${p.date.slice(5)}</text>`).join("");
+    chart=`<svg viewBox="0 0 ${W} ${H}">
+      <polyline points="${pts}" fill="none" stroke="#14b8a6" stroke-width="3"/>
+      ${w.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.weight)}" r="4" fill="#14b8a6"/>`).join("")}
+      ${labels}
+    </svg>`;
+  }
+  $("#app").innerHTML=`
+    <div class="card">
+      <h2>记录体重</h2>
+      <div class="grid2">
+        <div><label>日期</label><input type="date" id="w_date" value="${todayStr()}"></div>
+        <div><label>体重 kg</label><input type="number" id="w_weight" inputmode="decimal" step="0.1"></div>
+      </div>
+      <div class="btns"><button class="block" onclick="addWeight()">保存体重</button></div>
+    </div>
+    <div class="card"><h2>趋势</h2>${chart||`<div class="empty">先记录一条体重</div>`}</div>
+    <div class="card"><h2>体重明细</h2>
+      ${[...state.weights].sort((a,b)=>a.date<b.date?1:-1).map(p=>`
+        <div class="day-row"><div class="day-head"><span class="d">${p.date}</span>
+        <span class="num">${p.weight} kg <button class="del" onclick="delWeight('${p.date}')">🗑</button></span></div></div>`).join("")||`<div class="empty">暂无</div>`}
+    </div>`;
+}
+
+/* ---------- 设置 ---------- */
+function renderSettings(){
+  $("#subtitle").textContent="目标、数据与提示词";
+  const p=state.profile, c=p.coeff;
+  const tg=targets();
+  $("#app").innerHTML=`
+    <div class="card">
+      <h2>每日目标（体重 × 系数，自动联动）</h2>
+      <div class="setting-row"><div><div class="label">当前体重 kg</div><div class="desc">修改后三大目标自动重算</div></div>
+        <input type="number" id="s_weight" step="0.1" value="${p.weight}" style="width:110px"></div>
+      <div class="grid3" style="margin-top:10px">
+        <div><label>碳水 g/kg</label><input type="number" id="s_carb" step="0.1" value="${c.carb}"></div>
+        <div><label>蛋白 g/kg</label><input type="number" id="s_protein" step="0.1" value="${c.protein}"></div>
+        <div><label>脂肪 g/kg</label><input type="number" id="s_fat" step="0.1" value="${c.fat}"></div>
+      </div>
+      <div class="totals" style="margin-top:12px">
+        <div class="chip"><div class="v num">${tg.carb}</div><div class="k">碳水 g</div></div>
+        <div class="chip"><div class="v num">${tg.protein}</div><div class="k">蛋白 g</div></div>
+        <div class="chip"><div class="v num">${tg.fat}</div><div class="k">脂肪 g</div></div>
+      </div>
+      <div class="btns"><button onclick="saveProfile()">保存目标设置</button></div>
+    </div>
+
+    <div class="card">
+      <h2>数据导出</h2>
+      <div class="setting-row"><div class="label">饮食记录 CSV</div><button class="ghost" onclick="exportMeals()">导出</button></div>
+      <div class="setting-row"><div class="label">体重记录 CSV</div><button class="ghost" onclick="exportWeights()">导出</button></div>
+    </div>
+
+    <div class="card">
+      <h2>自定义食物库（每 100 g）</h2>
+      <div class="grid2">
+        <div><label>食物名称</label><input type="text" id="c_name" placeholder="如：自制鸡胸沙拉"></div>
+        <div><label>热量 kcal</label><input type="number" id="c_kcal" inputmode="decimal"></div>
+      </div>
+      <div class="grid3" style="margin-top:10px">
+        <div><label>碳水 g</label><input type="number" id="c_carb" inputmode="decimal"></div>
+        <div><label>蛋白 g</label><input type="number" id="c_protein" inputmode="decimal"></div>
+        <div><label>脂肪 g</label><input type="number" id="c_fat" inputmode="decimal"></div>
+      </div>
+      <div class="btns"><button class="block" onclick="addCustomFood()">加入自定义库</button></div>
+      <div id="customList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>豆包提示词（复制使用）</h2>
+      <div class="hint" id="promptBox"></div>
+      <button class="ghost block" onclick="copyPrompt()">复制提示词</button>
+    </div>
+
+    <div class="card">
+      <h2>危险操作</h2>
+      <button class="danger block" onclick="clearAll()">清空全部本地数据</button>
+    </div>`;
+  $("#promptBox").textContent=PROMPT_TEMPLATE;
+  renderCustomList();
+}
+
+/* ============================================================
+ * 动作
+ * ============================================================ */
+function importPaste(){
+  const text=$("#pasteBox").value;
+  const items=parsePaste(text);
+  if(!items.length){ toast("未解析到有效食物行，请检查格式"); return; }
+  items.forEach(it=>state.meals.push({id:uid(),...it}));
+  save(); $("#pasteBox").value=""; renderToday();
+  toast(`已入账 ${items.length} 条（${items[0].meal}）`);
+}
+
+function allFoods(){ return [...FOODS, ...state.customFoods]; }
+function fillFood(){
+  const sel=$("#f_food").value, grams=num($("#f_grams").value);
+  const f=allFoods().find(x=>x.name===sel); if(!f||!grams) return;
+  const k=grams/100;
+  $("#f_kcal").value=round1(f.kcal*k);
+  $("#f_carb").value=round1(f.carb*k);
+  $("#f_protein").value=round1(f.protein*k);
+  $("#f_fat").value=round1(f.fat*k);
+}
+
+function addManual(){
+  const name=$("#f_food").value || prompt("请输入食物名称：");
+  if(!name){ toast("请填写食物名称"); return; }
+  const rec={
+    id:uid(), date:$("#f_date").value, meal:$("#f_meal").value, name,
+    grams:num($("#f_grams").value),
+    carb:num($("#f_carb").value), protein:num($("#f_protein").value),
+    fat:num($("#f_fat").value), kcal:num($("#f_kcal").value),
+    estimated:$("#f_est").checked,
+  };
+  state.meals.push(rec); save();
+  location.hash="#/today"; renderToday();
+  toast("已保存 1 条");
+}
+
+function delMeal(id){
+  if(!confirm("删除这条记录？")) return;
+  state.meals=state.meals.filter(m=>m.id!==id); save(); route();
+}
+
+function addWeight(){
+  const date=$("#w_date").value, w=num($("#w_weight").value);
+  if(!date||!w){ toast("请填日期和体重"); return; }
+  const i=state.weights.findIndex(x=>x.date===date);
+  if(i>=0) state.weights[i].weight=w; else state.weights.push({date,weight:w});
+  save(); renderWeight(); toast("体重已保存");
+}
+function delWeight(date){
+  if(!confirm("删除该体重记录？")) return;
+  state.weights=state.weights.filter(x=>x.date!==date); save(); renderWeight();
+}
+
+function renderCustomList(){
+  const box=$("#customList"); if(!box) return;
+  if(!state.customFoods.length){ box.innerHTML=`<div class="empty">暂无自定义食物</div>`; return; }
+  box.innerHTML=state.customFoods.map((f,i)=>`
+    <div class="day-row">
+      <div class="day-head"><span class="d">${escapeHtml(f.name)}</span>
+      <span class="small muted num">${f.kcal}kcal · 碳${f.carb} 蛋${f.protein} 脂${f.fat}/100g
+      <button class="del" onclick="delCustomFood(${i})">🗑</button></span></div>
+    </div>`).join("");
+}
+function addCustomFood(){
+  const name=$("#c_name").value.trim();
+  if(!name){ toast("请填食物名称"); return; }
+  state.customFoods.push({name, kcal:num($("#c_kcal").value), carb:num($("#c_carb").value),
+    protein:num($("#c_protein").value), fat:num($("#c_fat").value)});
+  save(); renderSettings(); toast("已加入自定义库");
+}
+function delCustomFood(i){
+  if(!confirm("从自定义库删除该食物？")) return;
+  state.customFoods.splice(i,1); save(); renderSettings();
+}
+
+function saveProfile(){
+  state.profile.weight=num($("#s_weight").value);
+  state.profile.coeff.carb=num($("#s_carb").value);
+  state.profile.coeff.protein=num($("#s_protein").value);
+  state.profile.coeff.fat=num($("#s_fat").value);
+  save(); renderSettings(); toast("目标已更新");
+}
+
+function csvEscape(v){ return `"${String(v??"").replace(/"/g,'""')}"`; }
+function downloadCSV(filename, rows){
+  const csv=rows.map(r=>r.map(csvEscape).join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+}
+function exportMeals(){
+  const rows=[["日期","餐次","食物","克数g","碳水g","蛋白g","脂肪g","热量kcal","是否估算"]];
+  [...state.meals].sort((a,b)=>a.date<b.date?-1:1).forEach(m=>{
+    rows.push([m.date,m.meal,m.name,m.grams,m.carb,m.protein,m.fat,m.kcal,m.estimated?"是":"否"]);
+  });
+  downloadCSV(`饮食记录_${todayStr()}.csv`,rows); toast("已导出饮食 CSV");
+}
+function exportWeights(){
+  const rows=[["日期","体重kg"]];
+  [...state.weights].sort((a,b)=>a.date<b.date?-1:1).forEach(w=>rows.push([w.date,w.weight]));
+  downloadCSV(`体重记录_${todayStr()}.csv`,rows); toast("已导出体重 CSV");
+}
+
+function clearAll(){
+  if(!confirm("将删除本机全部饮食与体重记录，且不可恢复，确定？")) return;
+  if(!confirm("再次确认：真的清空全部数据？")) return;
+  state={profile:state.profile,meals:[],weights:[],customFoods:[]}; save(); route();
+}
+
+/* ---------- 提示词模板 ---------- */
+const PROMPT_TEMPLATE = `你是一名减脂期饮食记录助手。我会发给你一餐的照片，并补充主食（如米饭）的熟重克数。请严格按以下规则输出，不要输出任何解释、建议、标题或额外文字。
+
+输出格式（每餐一段，字段顺序与分隔符固定）：
+餐次：{早餐|午餐|晚餐|加餐}
+日期：{YYYY-MM-DD，今天}
+1. {食物名} | {克数}g | 碳水{克数} | 蛋白{克数} | 脂肪{克数} | 热量{kcal} | 估算：{是|否}
+2. {食物名} | {克数}g | 碳水{克数} | 蛋白{克数} | 脂肪{克数} | 热量{kcal} | 估算：{是|否}
+
+要求：
+1. 营养数值按可食部/熟重计算，单位为克，热量为 kcal；数值只填数字，不写单位。
+2. 主食克数以我提供的为准；其他菜品按照片估算。
+3. 看不清或不确定的食材填「估算：是」，确定的填「估算：否」；估算值取保守区间中值。
+4. 不新增字段，不改变行顺序；一餐内多条食物从 1 开始编号。`;
+
+function copyPrompt(){
+  navigator.clipboard.writeText(PROMPT_TEMPLATE).then(()=>toast("提示词已复制")).catch(()=>{
+    const t=$("#promptBox").textContent; const ta=document.createElement("textarea");
+    ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("提示词已复制");
+  });
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- 启动 ---------- */
+load();
+window.addEventListener("hashchange",route);
+route();
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
+</script>
+</body>
+</html>
